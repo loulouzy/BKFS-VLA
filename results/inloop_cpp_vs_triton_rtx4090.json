@@ -1,0 +1,159 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "checkpoint": "300",
+  "horizon": 50,
+  "rtc_frozen": 4,
+  "n_free": 46,
+  "isolated_same_basis": {
+    "twist_K1": {
+      "cpp_rt_wall_10step_ms": 0.39,
+      "triton_wall_10step_ms": 0.1481,
+      "triton_cuda_event_10step_ms": 0.1479,
+      "same_basis_wall_speedup_vs_cpp_rt": 2.63
+    },
+    "twist_K4": {
+      "cpp_rt_wall_10step_ms": 0.8732,
+      "triton_wall_10step_ms": 0.1448,
+      "triton_cuda_event_10step_ms": 0.1446,
+      "same_basis_wall_speedup_vs_cpp_rt": 6.03
+    },
+    "pour_K1": {
+      "cpp_rt_wall_10step_ms": 0.6908,
+      "triton_wall_10step_ms": 0.2432,
+      "triton_cuda_event_10step_ms": 0.243,
+      "same_basis_wall_speedup_vs_cpp_rt": 2.84
+    },
+    "pour_K4": {
+      "cpp_rt_wall_10step_ms": 1.5422,
+      "triton_wall_10step_ms": 0.244,
+      "triton_cuda_event_10step_ms": 0.2431,
+      "same_basis_wall_speedup_vs_cpp_rt": 6.32
+    }
+  },
+  "inloop_pi05": {
+    "twist_K1": {
+      "inloop_parity_max_rad": 0.00159,
+      "full10": {
+        "unsteered_total_ms": 68.538,
+        "triton_total_ms": 70.346,
+        "cpp_total_ms": 70.726,
+        "triton_delta_wall_ms": 1.808,
+        "cpp_delta_wall_ms": 2.188,
+        "triton_step_cuda_event_ms": 1.41,
+        "cpp_step_wall_ms": 2.003,
+        "iqr_unsteered_ms": 0.45,
+        "iqr_triton_ms": 0.421,
+        "iqr_cpp_ms": 0.539,
+        "triton_vs_cpp_step_speedup": 1.42,
+        "triton_vs_cpp_delta_speedup": 1.21
+      },
+      "t05": {
+        "unsteered_total_ms": 68.614,
+        "triton_total_ms": 69.396,
+        "cpp_total_ms": 69.947,
+        "triton_delta_wall_ms": 0.782,
+        "cpp_delta_wall_ms": 1.333,
+        "triton_step_cuda_event_ms": 0.779,
+        "cpp_step_wall_ms": 1.051,
+        "iqr_unsteered_ms": 0.514,
+        "iqr_triton_ms": 0.562,
+        "iqr_cpp_ms": 0.476,
+        "triton_vs_cpp_step_speedup": 1.35,
+        "triton_vs_cpp_delta_speedup": 1.7
+      }
+    },
+    "twist_K4": {
+      "inloop_parity_max_rad": 0.00195,
+      "full10": {
+        "unsteered_total_ms": 80.923,
+        "triton_total_ms": 82.233,
+        "cpp_total_ms": 85.085,
+        "triton_delta_wall_ms": 1.311,
+        "cpp_delta_wall_ms": 4.162,
+        "triton_step_cuda_event_ms": 0.424,
+        "cpp_step_wall_ms": 14.033,
+        "iqr_unsteered_ms": 1.529,
+        "iqr_triton_ms": 1.351,
+        "iqr_cpp_ms": 2.068,
+        "triton_vs_cpp_step_speedup": 33.11,
+        "triton_vs_cpp_delta_speedup": 3.18
+      },
+      "t05": {
+        "unsteered_total_ms": 81.932,
+        "triton_total_ms": 82.076,
+        "cpp_total_ms": 83.348,
+        "triton_delta_wall_ms": 0.144,
+        "cpp_delta_wall_ms": 1.417,
+        "triton_step_cuda_event_ms": 0.212,
+        "cpp_step_wall_ms": 6.982,
+        "iqr_unsteered_ms": 1.699,
+        "iqr_triton_ms": 0.943,
+        "iqr_cpp_ms": 1.588,
+        "triton_vs_cpp_step_speedup": 32.94,
+        "triton_vs_cpp_delta_speedup": 9.85
+      }
+    },
+    "pour_K1": {
+      "inloop_parity_max_rad": 0.00167,
+      "full10": {
+        "unsteered_total_ms": 68.804,
+        "triton_total_ms": 71.006,
+        "cpp_total_ms": 71.899,
+        "triton_delta_wall_ms": 2.201,
+        "cpp_delta_wall_ms": 3.094,
+        "triton_step_cuda_event_ms": 1.638,
+        "cpp_step_wall_ms": 2.588,
+        "iqr_unsteered_ms": 0.355,
+        "iqr_triton_ms": 0.533,
+        "iqr_cpp_ms": 0.496,
+        "triton_vs_cpp_step_speedup": 1.58,
+        "triton_vs_cpp_delta_speedup": 1.41
+      },
+      "t05": {
+        "unsteered_total_ms": 68.844,
+        "triton_total_ms": 69.864,
+        "cpp_total_ms": 70.524,
+        "triton_delta_wall_ms": 1.019,
+        "cpp_delta_wall_ms": 1.68,
+        "triton_step_cuda_event_ms": 0.853,
+        "cpp_step_wall_ms": 1.281,
+        "iqr_unsteered_ms": 0.449,
+        "iqr_triton_ms": 0.64,
+        "iqr_cpp_ms": 0.514,
+        "triton_vs_cpp_step_speedup": 1.5,
+        "triton_vs_cpp_delta_speedup": 1.65
+      }
+    },
+    "pour_K4": {
+      "inloop_parity_max_rad": 0.00182,
+      "full10": {
+        "unsteered_total_ms": 81.167,
+        "triton_total_ms": 82.69,
+        "cpp_total_ms": 86.066,
+        "triton_delta_wall_ms": 1.523,
+        "cpp_delta_wall_ms": 4.899,
+        "triton_step_cuda_event_ms": 0.718,
+        "cpp_step_wall_ms": 14.641,
+        "iqr_unsteered_ms": 1.823,
+        "iqr_triton_ms": 1.92,
+        "iqr_cpp_ms": 1.574,
+        "triton_vs_cpp_step_speedup": 20.4,
+        "triton_vs_cpp_delta_speedup": 3.22
+      },
+      "t05": {
+        "unsteered_total_ms": 81.889,
+        "triton_total_ms": 82.736,
+        "cpp_total_ms": 84.647,
+        "triton_delta_wall_ms": 0.847,
+        "cpp_delta_wall_ms": 2.759,
+        "triton_step_cuda_event_ms": 0.359,
+        "cpp_step_wall_ms": 7.306,
+        "iqr_unsteered_ms": 1.826,
+        "iqr_triton_ms": 1.226,
+        "iqr_cpp_ms": 1.579,
+        "triton_vs_cpp_step_speedup": 20.37,
+        "triton_vs_cpp_delta_speedup": 3.26
+      }
+    }
+  }
+}

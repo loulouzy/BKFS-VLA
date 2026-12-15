@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BKFS-VLA · 3D 双臂运动学流引导交互演示</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Noto+Sans+SC:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--sea:light-dark(#bfe3ee,#12303d);--ink:light-dark(#13242e,#e3edef);
+--contour:light-dark(#a8551b,#d58b55);--route:light-dark(#d6127e,#ff5aab);--muted:light-dark(#5a6a72,#93a7ae);
+--panel:light-dark(#ffffff,#132830);--land:light-dark(#f4f1e1,#173540);--line:light-dark(#d9d4bf,#2a4a56);
+--ok:light-dark(#1d7a4a,#5fcf92);--bad:light-dark(#b8321b,#ff7a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Overpass,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.sea{background:var(--sea)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;font-size:14px}
+.topbar .grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}
+.pill a,.pill span{padding:5px 12px;text-decoration:none;color:var(--ink);font-weight:600}
+.pill a:hover{background:var(--land)}
+.pill .cur{background:var(--ink);color:var(--bg)}
+.topbar a.lnk{color:var(--muted);text-decoration:none;font-weight:600;padding:5px 8px;border-radius:5px}
+.topbar a.lnk:hover{color:var(--ink);background:var(--land)}
+button.mini{min-height:32px;padding:0 11px;font-size:13px}
+h1,h2{font-weight:800;line-height:1.14;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(28px,4.2vw,46px)}h2{font-size:clamp(22px,2.8vw,32px)}h3{font-size:19px;margin:1.2em 0 .35em}
+p{max-width:72ch;margin:.4em 0 .9em}.lede{font-size:17px}.small{font-size:13px;color:var(--muted)}
+.fig{position:relative;min-height:340px}.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:stretch}
+.hero .fig{min-height:clamp(420px,62vh,640px);background:radial-gradient(ellipse at 50% 35%,var(--panel),var(--sea) 75%);border-radius:6px;overflow:hidden;touch-action:none;cursor:grab}
+.hero .fig:active{cursor:grabbing}
+.hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--panel) 84%,transparent);border:1px solid var(--line);padding:3px 9px;border-radius:5px;pointer-events:none;z-index:2}
+.lab{position:absolute;left:0;top:0;display:none;font-size:13px;font-weight:600;line-height:1.4;padding:1px 7px;border-radius:4px;background:var(--panel);color:var(--ink);pointer-events:none;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.18);z-index:2}
+.lab.c{color:var(--contour)}.lab.b{color:var(--bad)}
+.legend{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;font-size:14px;min-height:40px;padding:0 13px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+.stages{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.stages li{display:grid;grid-template-columns:1fr;padding:6px 10px;border-radius:5px;border-left:3px solid transparent;font-size:14px;line-height:1.38}
+.stages li b{font-weight:600}.stages li span{font-size:13px;color:var(--muted)}
+.stages li.on{background:var(--land);border-left-color:var(--ink)}
+.stages li.steer span{color:var(--route)}
+.readout{font-size:14px;border-top:1px solid var(--line);padding-top:10px}
+.readout strong{font-size:17px}.good{color:var(--ok)}.badc{color:var(--bad)}
+.loop{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+.loop .fig{min-height:400px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.tl{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:10px 0 4px}
+.tl div{text-align:center;font-size:12px;padding:6px 0;border-radius:4px;background:var(--land);color:var(--muted)}
+.tl div.win{box-shadow:inset 0 -3px 0 var(--route)}.tl div.cur{background:var(--ink);color:var(--bg)}
+ol.ops{margin:8px 0;padding-left:1.4em;display:grid;gap:4px}
+ol.ops li{padding:5px 8px;border-radius:5px;font-size:15px;line-height:1.45;transition:background .2s,opacity .2s}
+ol.ops li.on{background:var(--land);box-shadow:inset 3px 0 0 var(--ink)}
+ol.ops li.skip{opacity:.38;text-decoration:line-through}
+ol.ops li.st{color:var(--route)}ol.ops li.st.skip{color:inherit}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;background:var(--land);padding:1px 5px;border-radius:3px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 20px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{border-bottom:2px solid var(--ink);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.us td{font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px}
+.bars{display:grid;gap:8px;margin:12px 0 6px}
+.bar{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px;line-height:1.3}
+.bar .tr{height:18px;position:relative}
+.bar .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;background:var(--muted);opacity:.55;width:0;transition:width 1s ease}
+.bar.us .tr i{background:var(--route);opacity:1}.bar.us{font-weight:600}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:5px;max-width:280px;opacity:0;transition:opacity .12s;z-index:9}
+.effects{list-style:none;padding:0;margin:14px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:22px 32px}
+.effects li b{display:block;font-size:30px;font-weight:800;line-height:1.1;color:var(--route)}
+.note{border-left:3px solid var(--contour);padding:8px 14px;background:var(--land);border-radius:0 6px 6px 0;max-width:82ch}
+.note a{color:var(--route);font-weight:600;text-underline-offset:2px}
+.scroll{overflow-x:auto}
+@media(max-width:900px){.hero,.loop,.two{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.bar .tr i{transition:none}}
+</style></head><body>
+
+<header class="band"><div class="wrap">
+<nav class="topbar" aria-label="语言与页面导航">
+ <div class="grp">
+  <div class="pill" role="group" aria-label="切换语言"><a href="index.html" lang="en">English</a><span class="cur" aria-current="page">中文</span></div>
+  <button class="mini" id="bTheme" type="button">切换深浅色</button>
+ </div>
+ <div class="grp">
+  <a class="lnk" href="../README.md">中文文档</a>
+  <a class="lnk" href="https://github.com/loulouzy/BKFS-VLA" target="_blank" rel="noopener">GitHub 仓库</a>
+ </div>
+</nav>
+<h1>BKFS-VLA：冻结双臂 VLA 的亚毫秒级运动学流引导</h1>
+<p class="lede"><b>双臂运动学流引导（Bimanual Kinematic Flow Steering, BKFS）</b>在冻结的 14 自由度关节空间流匹配 VLA（如 OpenPI &pi;<sub>0.5</sub>）的 10 步 rectified-flow 去噪循环<b>内部</b>，借助解析 URDF 正运动学与阻尼高斯&ndash;牛顿（DGN）实现精确轨迹引导。零重新训练、零 VLM 反向传播、严格保持实时分块（RTC）接缝不变，依托寄存器驻留单核 Triton GPU 求解器，每个动作块仅增加 <b>0.31&ndash;0.48 ms</b> 开销。</p>
+</div></header>
+
+<section class="band sea" aria-label="3D 双臂流引导交互演示"><div class="wrap hero">
+ <div class="fig" id="stageFig" role="img" aria-label="3D 双臂机器人实时演示：左臂拿取容器，右臂抓取移位后的杯子，随后双臂相对对齐并倾倒。拖动空白处旋转视角，拖动杯子或点击桌面移动目标。">
+  <div class="hint" aria-hidden="true">拖动空白处旋转视角 &middot; 滚轮缩放 &middot; 拖动杯子或点击桌面移动目标</div>
+ </div>
+ <aside class="legend">
+  <div><div class="small">推理模式</div>
+   <div class="seg" role="group" aria-label="推理模式"><button id="mOff" aria-pressed="false">未引导 VLA</button><button id="mOn" aria-pressed="true">BKFS 开启</button></div></div>
+  <div><div class="small">目标偏离示范位 <strong id="offTxt">0 cm</strong> &middot; 拖动杯子或点击桌面</div>
+   <div class="seg"><button id="bShift">随机偏移</button><button id="bNom">放回示范位</button><button id="bPlay" aria-pressed="true">暂停</button><button id="bView">重置视角</button></div></div>
+  <ol class="stages" id="stages"></ol>
+  <div class="readout" id="readout" aria-live="polite"></div>
+ </aside>
+</div>
+<div class="wrap"><p class="small" style="margin-top:12px">3D 交互概念演示：拖动空白处旋转视角，滚轮或双指缩放；拖动玻璃杯或点击桌面可任意挪动目标位置。左臂操作容器，右臂操作杯子。桌面棕色等高环表示窄范围示范分布；洋红色点线为 BKFS 引导后的动作块轨迹；灰色点线为未引导冻结策略按记忆伸手的位置。机器人外形为概念示意。</p></div>
+</section>
+
+<section class="band"><div class="wrap">
+<h2>核心原理：在去噪循环内部投影“干净动作”估计</h2>
+<p>流匹配 VLA 从纯高斯噪声出发，通过 10 步 Euler 积分（<code>t = 1.0 &rarr; 0</code>）生成 50 帧、14 自由度的关节动作块。BKFS 不改动任何模型权重，也不对 30 亿参数的 VLM 骨干网络求梯度；在选定去噪步内，它提取 Tweedie 干净动作估计 <code>x&#770;<sub>0</sub> = x &minus; t&middot;v</code>，反归一化到关节弧度空间（同时支持绝对关节与增量关节动作模型），在单个 Triton 内核中执行 4 次解析 DGN 投影内迭代，并改写流速度 <code>v&prime; = (x &minus; x&#770;<sub>0</sub>&prime;)/t</code>。后续去噪步直接观测被引导后的状态 <code>x</code>，使夹爪开合时机、手腕姿态等未直接约束的维度自然协同适应。</p>
+<div class="loop">
+ <div><div class="fig" id="dnFig"><canvas id="dn" aria-label="50 帧动作块在 10 步流匹配去噪过程中的演化轨迹"></canvas></div>
+  <div class="tl" id="tl" aria-hidden="true"></div>
+  <div class="small">洋红色下划线 = 该步启用引导。推荐默认在中后期窗口（<code>t &le; 0.5</code>）介入：前半段交由 VLA 建立粗粒度技能先验，后半段执行运动学投影并保留 5 步完成流形协同适应。</div></div>
+ <div>
+  <div class="seg" role="group" aria-label="引导窗口"><button data-w="off" aria-pressed="false">未引导</button><button data-w="t05" aria-pressed="true">中后期 t &le; 0.5</button><button data-w="full" aria-pressed="false">全程 10 步</button></div>
+  <p class="small" id="stepTxt" style="margin-top:10px">&nbsp;</p>
+  <ol class="ops" id="ops">
+   <li>冻结 VLA 预测流速度 <code>v = f(x, t)</code></li>
+   <li>Tweedie 估计干净动作 <code>x&#770;<sub>0</sub> = x &minus; t&middot;v</code></li>
+   <li class="st">分位数反归一化 &rarr; 14 维关节角 <code>q</code></li>
+   <li class="st">解析 URDF 正运动学 + 3&times;6 位置雅可比</li>
+   <li class="st">闭式 3&times;3 正定 DGN 投影（4 次内迭代）</li>
+   <li class="st">重新归一化并改写速度 <code>v&prime; = (x &minus; x&#770;<sub>0</sub>&prime;)/t</code></li>
+   <li>Euler 步进 <code>x &larr; x + &Delta;t&middot;v&prime;</code> + 严格 RTC 冻结前缀</li>
+  </ol>
+  <p class="small">所有 DGN 内迭代均驻留在 GPU 寄存器中，由单个 Triton 内核一次启动完成，全程零 CPU&harr;GPU 同步。</p>
+ </div>
+</div>
+
+<h3>统一引擎支持三种运动学约束模式</h3>
+<div class="scroll"><table><thead><tr><th>约束模式</th><th>受引导关节</th><th>典型场景（RoboTwin 2.0 及通用双臂任务）</th></tr></thead><tbody>
+<tr><td><code>left_only</code> / <code>right_only</code></td><td>6 DoF（对侧手臂 7 DoF 逐比特不变）</td><td>单臂抓放、按压按键、递方块第 1 与第 3 阶段</td></tr>
+<tr><td><code>dual_independent</code></td><td>6 + 6 DoF 同步独立引导</td><td>双耳抬锅 / 滚筒双手逼近、双臂空中交接汇合</td></tr>
+<tr><td><code>bimanual_relative</code> / <code>dual_and_rel</code></td><td>12 DoF 流动性加权 <code>p<sub>L</sub> &minus; p<sub>R</sub> = r<sub>ref</sub></code></td><td>双臂水平抬升、双臂相对对齐倾倒与工具协同</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" style="background:var(--land)"><div class="wrap">
+<h2>已验证真机与公开基准结果（2,050 次 RoboTwin + 真机 N=26）</h2>
+<ul class="effects">
+ <li><b>7.7% &rarr; 100%</b>Quanta X1 真机闭环配对（每方法 <code>N=26</code>：透明冰杯 13/13 + 未见不锈钢杯 13/13；对比事后 IK 15/26 <code>p = 9.8&times;10<sup>&minus;4</sup></code>，Triton DGN 仅 <code>0.81 ms</code>）</li>
+ <li><b>43.5% &rarr; 60.5%</b>公开权重 <code>ShijieSKY/pi05-robotwin</code>（1,000 次纯双臂评测：<code>lift_pot</code>、<code>scan_object</code>、<code>place_cans_plasticbox</code>、<code>place_burger_fries</code>），对含 Post-Hoc IK 在内全基线 <code>p<sub>Holm</sub> &le; 0.014</code></li>
+ <li><b>33.3% &rarr; 55.3%</b>10 任务绝对关节 &pi;<sub>0.5</sub>（1,050 次评测：零 <code>get_pose</code> 无特权 <code>bkfs_t05</code> 头部 RGB-D 达 <b>55.3%</b> @ <code>1.04 ms</code>，反超特权事后 IK <code>45.3%</code>，<code>p = 0.020</code>）</li>
+</ul>
+<div class="two">
+ <div>
+  <h3>公开权重 <code>ShijieSKY/pi05-robotwin</code>（1,000 次纯双臂）</h3>
+  <div class="bars" id="b1"></div>
+  <p class="small">悬停柱状图可查看单任务拆分与 95% Wilson CI。配对 McNemar：相对原策略 <code>p<sub>Holm</sub> = 4.9&times;10<sup>&minus;5</sup></code>，相对后处理 IK <code>p<sub>Holm</sub> = 0.014</code>（提速 7.1&times;）。</p>
+ </div>
+ <div>
+  <h3>绝对关节 &pi;<sub>0.5</sub> + 无特权 RGB-D（1,050 次评测）</h3>
+  <div class="bars" id="b2"></div>
+  <p class="small">零 <code>get_pose</code> 无特权 <code>bkfs_t05</code> 头部 RGB-D 达 <b>55.3%</b>（相对原策略 <code>p = 1.3&times;10<sup>&minus;5</sup></code>；相对特权事后 IK 45.3% <code>p = 0.020</code>）。</p>
+ </div>
+</div>
+<div style="margin-top:22px">
+ <h3>10 步 DGN 求解耗时（RTX 4090，双臂 12-DoF，K = 1 与 K = 4）</h3>
+ <div class="scroll"><table><thead><tr><th>实现方案</th><th class="n">K = 1</th><th class="n">K = 4</th></tr></thead><tbody>
+ <tr><td>PyTorch Eager GPU</td><td class="n">79.19 ms</td><td class="n">78.94 ms</td></tr>
+ <tr><td>NumPy CPU（向量化）</td><td class="n">18.51 ms</td><td class="n">71.32 ms</td></tr>
+ <tr><td><code>torch.compile</code> GPU</td><td class="n">11.53 ms</td><td class="n">12.35 ms</td></tr>
+ <tr><td>C++17 <code>-O3</code>（含 GPU&harr;CPU 往返）</td><td class="n">0.698 ms</td><td class="n">1.578 ms</td></tr>
+ <tr class="us"><td>Triton 单核（封装 / 纯 CUDA）</td><td class="n">0.453 / 0.245 ms</td><td class="n">0.481 / 0.234 ms</td></tr>
+ </tbody></table></div>
+</div>
+<p class="note"><b>复现口径与视觉定位建议：</b>全部 2,050 次 RoboTwin 闭环评测、MuJoCo 确证/机制对照以及真机 <code>N=26</code> 遥测汇总均归档于 <code>results/</code>。在真实机器人部署的深度估计与 3D 视觉定位场景中（尤其是透明杯或高反光金属存在深度空洞时），推荐使用 <a href="https://github.com/robbyant/lingbot-depth" target="_blank" rel="noopener">LingBot-Depth</a>（<code>robbyant/lingbot-depth-pretrain-vitl-14-v0.5</code>），并可选同进程融合零样本 <code>YOLO26s-seg</code> 实例掩码（仅增 4.9 ms，合计 1.39 GB 显存）。</p>
+</div></section>
+<div class="tip" id="tip"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FONT='600 13px Overpass,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const C={};let cTick=0,T3=null;
+const readC=()=>{for(const k of['sea','ink','contour','route','muted','panel','land','line','ok','bad']){probe.style.color=`var(--${k})`;C[k]=getComputedStyle(probe).color}};readC();
+$('#bTheme').onclick=()=>{const cur=document.documentElement.dataset.theme;const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=dark?'light':'dark';readC();if(T3)T3.syncColors()};
+const alpha=(c,a)=>c.replace('rgb(','rgba(').replace(')',`,${a})`);
+const fitCanvas=cv=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;if(cv.width!==Math.round(r.width*d)||cv.height!==Math.round(r.height*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);return[g,r.width,r.height]};
+const lerp=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
+const seg=(t,a,b)=>ease((t-a)/(b-a));
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+
+/* ---------- 3D 双臂操作交互演示 ---------- */
+const SH={l:[-.16,.12],r:[.16,.12]};
+const NOM=[.18,.55],HOME=[-.24,.50],TW=[-.21,.45],REST={l:[-.42,.42],r:[.42,.42]};
+const REL=[-.121,.037];
+const ST=[
+ {n:'左臂抓壶',a:0,b:2,r:'不干预（冻结 VLA）'},
+ {n:'摇晃准备',a:2,b:4,r:'不干预（冻结 VLA）'},
+ {n:'左臂拧盖 + 右臂取杯',a:4,b:7.5,r:'单臂 6-DoF 引导 · 左臂 7 维严格不变',s:1},
+ {n:'双臂相对对齐',a:7.5,b:9.5,r:'12-DoF 耦合约束（p_L − p_R = r_ref）',s:1},
+ {n:'协同倾倒',a:9.5,b:11.5,r:'12-DoF 耦合约束（p_L − p_R = r_ref）',s:1},
+ {n:'放回与释放',a:11.5,b:14,r:'不干预（冻结 VLA）'}
+];
+const TOTAL=15;
+let mode='on',cup=[.29,.66],time=0,playing=!reduce,P;
+$('#stages').innerHTML=ST.map((s,i)=>`<li id="st${i}" class="${s.s?'steer':''}"><b>${i+1}. ${s.n}</b><span>${s.r}</span></li>`).join('');
+function plan(){const tgt=mode==='on'?cup:NOM;const dx=tgt[0]-SH.r[0],dy=tgt[1]-SH.r[1],d=Math.hypot(dx,dy);
+ const stand=[tgt[0]-dx/d*.08,tgt[1]-dy/d*.08];const grasp=dist(tgt,cup)<.03;
+ P={tgt,stand,grasp,pourAt:[tgt[0]+REL[0],tgt[1]+REL[1]]};}
+function sim(t){
+ let r=REST.r,rg=1,lift=0;
+ if(t>=4){r=t<5.4?lerp(REST.r,P.stand,seg(t,4,5.4)):lerp(P.stand,P.tgt,seg(t,5.4,6.3));
+  const closed=P.grasp?.45:0;
+  if(t>=6.3)rg=1-seg(t,6.3,6.8)*(1-closed);
+  if(t>=6.8)lift=seg(t,6.8,7.5)*.06;
+  if(t>=11.5){lift=.06*(1-seg(t,11.5,12.4));rg=closed+(1-closed)*seg(t,12.4,12.8);r=lerp(P.tgt,REST.r,seg(t,12.8,14))}}
+ let l=REST.l,lg=1,tilt=0,cap=0;
+ if(t<2){l=lerp(REST.l,HOME,seg(t,0,1.5));lg=1-seg(t,1.5,1.9)*.5}
+ else if(t<4){const e=Math.sin(Math.PI*(t-2)/2);l=[HOME[0],HOME[1]+.04*e*Math.sin((t-2)*Math.PI*4)];lg=.5}
+ else if(t<7.5){l=lerp(HOME,TW,seg(t,4,4.6));lg=.5;cap=(t-4)*5}
+ else if(t<9.5){l=lerp(TW,P.pourAt,seg(t,7.5,9.5));lg=.5}
+ else if(t<11.5){l=P.pourAt;lg=.5;tilt=seg(t,9.5,10)-seg(t,11,11.5)}
+ else if(t<13.2){l=lerp(P.pourAt,HOME,seg(t,11.5,12.6));lg=.5+.5*seg(t,12.6,13)}
+ else l=lerp(HOME,REST.l,seg(t,13.2,14.2));
+ const held=t>=1.75&&t<12.8;const shaker=held?l:HOME;
+ const cupHeld=P.grasp&&t>=6.8&&t<12.4;
+ const pourAmt=clamp((t-10)/1.2,0,1);
+ return{r,rg,lift:cupHeld?lift:0,l,lg,tilt,cap,shaker,held,cupHeld,pourAmt,hit:P.grasp,ref:P.tgt};
+}
+function panel(t,s){
+ const on=mode==='on';
+ const si=ST.findIndex(x=>t>=x.a&&t<x.b);ST.forEach((x,i)=>$('#st'+i).classList.toggle('on',i===si));
+ let msg='';
+ if(t<4)msg=`阶段 ${t<2?1:2}：当前阶段不干预，冻结 VLA 照常执行左臂抓壶与准备。`;
+ else if(t<7.5)msg=`右臂末端 &rarr; 杯子：<strong>${(dist(s.r,cup)*100).toFixed(1)} cm</strong><br>${on?'BKFS 将右臂引向实测 3D 目标，左臂 7 维严格不变。':'冻结策略仅按示范记忆伸向原位置。'}`;
+ else if(t<11.5)msg=`壶口落点 &rarr; 杯心：<strong>${(dist(s.ref,cup)*100).toFixed(1)} cm</strong><br>${on?'12-DoF 耦合 DGN 将左臂容器与右手杯子实时对齐。':'左臂仍按记忆中的名义坐标倾倒。'}`;
+ else msg=P.grasp?`<strong class="good">成功：分布外抓杯并准确倒入杯中</strong>`:`<strong class="badc">失败：右手抓空，液体洒在桌面</strong>`;
+ if($('#readout').innerHTML!==msg)$('#readout').innerHTML=msg;
+}
+function setOff(){$('#offTxt').textContent=(dist(cup,NOM)*100).toFixed(1)+' cm'}
+function restart(){plan();setOff();time=0}
+const setMode=m=>{mode=m;$('#mOn').setAttribute('aria-pressed',m==='on');$('#mOff').setAttribute('aria-pressed',m==='off');restart()};
+$('#mOn').onclick=()=>setMode('on');$('#mOff').onclick=()=>setMode('off');
+$('#bNom').onclick=()=>{cup=[...NOM];restart()};
+$('#bShift').onclick=()=>{let c;do{c=[.02+Math.random()*.30,.40+Math.random()*.28]}while(dist(c,NOM)<.08||dist(c,NOM)>.19);cup=c;restart()};
+$('#bPlay').onclick=e=>{playing=!playing;e.target.textContent=playing?'暂停':'播放';e.target.setAttribute('aria-pressed',playing)};
+$('#bView').onclick=()=>T3&&T3.resetView();
+restart();
+if(reduce){time=10.6;playing=false;$('#bPlay').textContent='播放';$('#bPlay').setAttribute('aria-pressed','false')}
+
+/* ---------- Three.js 3D 场景 ---------- */
+const liftR=t=>(t<6.8?0:t<11.5?seg(t,6.8,7.5):1-seg(t,11.5,12.4))*.12;
+const hR=t=>{if(t<4)return .25;if(t>=12.8)return .06+.19*seg(t,12.8,14);return t<5.4?.25-.13*seg(t,4,5.4):.12-.06*seg(t,5.4,6.3)};
+const hL=t=>t<2?.25-.16*seg(t,0,1.5):t<4?.09+.03*seg(t,2,2.3):t<7.5?.12+.06*seg(t,4,4.6):t<9.5?.18+.135*seg(t,7.5,9.5):t<11.5?.315:t<13.2?.315-.225*seg(t,11.5,12.6):.09+.16*seg(t,13.2,14.2);
+function setup3D(THREE,OC){
+ const V=THREE.Vector3,fig=$('#stageFig'),UP=new V(0,1,0),ZA=new V(0,0,1);
+ const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+ const cvs=R.domElement;fig.prepend(cvs);
+ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.05,20);
+ const ctl=new OC(cam,cvs);ctl.enableDamping=!reduce;ctl.minDistance=.7;ctl.maxDistance=3.5;ctl.maxPolarAngle=1.5;ctl.enablePan=false;
+ const resetView=()=>{cam.position.set(-1.2,1.7,-1.3);ctl.target.set(.04,.86,-.38);ctl.update()};resetView();
+ scene.add(new THREE.HemisphereLight(0xffffff,0x7d8f99,1.3));
+ const sun=new THREE.DirectionalLight(0xffffff,1.8);sun.position.set(.8,2.6,.9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+ Object.assign(sun.shadow.camera,{left:-1.2,right:1.2,top:1.2,bottom:-1.2,near:.5,far:6});sun.shadow.bias=-.0004;scene.add(sun);
+ const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.05,...o});
+ const m={body:std(0xe8ecee),joint:std(0x1e2c34),table:std(0xf4f1e1),leg:std(0x6b5a48),metal:std(0xc3ccd1,{roughness:.22,metalness:.9}),cap:std(0x9aa5ab,{roughness:.3,metalness:.8}),
+  glass:std(0xffffff,{transparent:true,opacity:.45,roughness:.05,side:THREE.DoubleSide}),liq:std(0xd6127e,{roughness:.3}),spill:std(0xb8321b,{transparent:true,opacity:.6,roughness:.15}),
+  contour:new THREE.MeshBasicMaterial({color:0xa8551b}),route:new THREE.MeshBasicMaterial({color:0xd6127e}),grey:new THREE.MeshBasicMaterial({color:0x8a979d})};
+ const syncColors=()=>{m.table.color.set(C.land);m.contour.color.set(C.contour);m.route.color.set(C.route);m.liq.color.set(C.route);m.spill.color.set(C.bad)};
+ syncColors();
+ const mesh=(geo,mat,cast=true,rec=false)=>{const x=new THREE.Mesh(geo,mat);x.castShadow=cast;x.receiveShadow=rec;return x};
+ const add=o=>(scene.add(o),o);
+ const P3=(p,h)=>new V(p[0],.75+h,-p[1]);
+ const ground=add(mesh(new THREE.PlaneGeometry(6,6),new THREE.ShadowMaterial({opacity:.18}),false,true));ground.rotation.x=-Math.PI/2;
+ const top=add(mesh(new THREE.BoxGeometry(1.1,.04,.6),m.table,true,true));top.position.set(0,.73,-.575);
+ for(const[x,z]of[[-.5,-.31],[.5,-.31],[-.5,-.84],[.5,-.84]])add(mesh(new THREE.CylinderGeometry(.018,.018,.71,12),m.leg)).position.set(x,.355,z);
+ for(const r of[.015,.03,.045,.06]){const g=add(mesh(new THREE.RingGeometry(r-.0013,r+.0013,64),m.contour,false));g.rotation.x=-Math.PI/2;g.position.copy(P3(NOM,.0012))}
+ const tgtRing=add(mesh(new THREE.RingGeometry(.046,.051,64),m.route,false));tgtRing.rotation.x=-Math.PI/2;
+ add(mesh(new THREE.CylinderGeometry(.08,.13,.62,32),m.body)).position.set(0,.31,.1);
+ add(mesh(new THREE.CylinderGeometry(.045,.045,.22,16),m.joint)).position.set(0,.72,.08);
+ add(mesh(new THREE.BoxGeometry(.34,.36,.18),m.body)).position.set(0,1.0,.06);
+ add(mesh(new THREE.BoxGeometry(.16,.12,.13),m.body)).position.set(0,1.27,.05);
+ add(mesh(new THREE.BoxGeometry(.11,.025,.01),m.joint,false)).position.set(0,1.28,-.017);
+ const SH3={l:new V(-.2,1.10,-.0),r:new V(.2,1.10,-.0)};const shBar=add(mesh(new THREE.BoxGeometry(.40,.05,.06),m.joint));shBar.position.set(0,1.10,.02);
+ const cyl=r=>add(mesh(new THREE.CylinderGeometry(r,r,1,20),m.body));
+ const sph=r=>add(mesh(new THREE.SphereGeometry(r,20,14),m.joint));
+ const box=(a,b,c,mt)=>add(mesh(new THREE.BoxGeometry(a,b,c),mt||m.joint));
+ const place=(o,a,b)=>{const d=b.clone().sub(a),L=d.length();o.position.copy(a).addScaledVector(d,.5);o.scale.set(1,L,1);o.quaternion.setFromUnitVectors(UP,d.normalize())};
+ const arm=side=>{const A={up:cyl(.036),fo:cyl(.03),sh:sph(.055),el:sph(.042),wr:sph(.034),palm:box(.07,.03,.05),f1:box(.012,.016,.06),f2:box(.012,.016,.06)};A.sh.position.copy(SH3[side]);return A};
+ const AL=arm('l'),AR=arm('r'),LA=.40,LB=.40;
+ function pose(A,side,obj,grip,minSp){
+  const S=SH3[side],hz=new V(obj.x-S.x,0,obj.z-S.z).normalize();
+  const H=obj.clone().addScaledVector(hz,-.055);
+  const d=H.clone().sub(S),L=clamp(d.length(),.05,LA+LB-.002),u=d.normalize();
+  const hint=new V(side==='l'?-.6:.6,1,.35);hint.addScaledVector(u,-hint.dot(u)).normalize();
+  const a=(LA*LA-LB*LB+L*L)/(2*L),hh=Math.sqrt(Math.max(0,LA*LA-a*a));
+  const E=S.clone().addScaledVector(u,a).addScaledVector(hint,hh),W=S.clone().addScaledVector(u,L);
+  place(A.up,S,E);place(A.fo,E,W);A.el.position.copy(E);A.wr.position.copy(W);
+  const q=new THREE.Quaternion().setFromUnitVectors(ZA,hz),p=new V().crossVectors(hz,UP).normalize(),sp=Math.max(minSp,.008+.058*grip);
+  A.palm.position.copy(W).addScaledVector(hz,.02);A.palm.quaternion.copy(q);
+  A.f1.position.copy(W).addScaledVector(hz,.058).addScaledVector(p,sp);A.f1.quaternion.copy(q);
+  A.f2.position.copy(W).addScaledVector(hz,.058).addScaledVector(p,-sp);A.f2.quaternion.copy(q);
+ }
+ const cupG=add(new THREE.Group());
+ cupG.add(mesh(new THREE.CylinderGeometry(.032,.027,.10,32,1,true),m.glass));
+ const bot=mesh(new THREE.CircleGeometry(.027,32),m.glass);bot.rotation.x=-Math.PI/2;bot.position.y=-.049;cupG.add(bot);
+ const rim=mesh(new THREE.TorusGeometry(.032,.0025,8,40),m.joint,false);rim.rotation.x=Math.PI/2;rim.position.y=.05;cupG.add(rim);
+ const liq=mesh(new THREE.CylinderGeometry(.026,.026,1,24),m.liq,false);cupG.add(liq);
+ const shk=add(new THREE.Group());shk.add(mesh(new THREE.CylinderGeometry(.038,.034,.16,32),m.metal));
+ const capG=new THREE.Group();capG.position.y=.1;shk.add(capG);
+ capG.add(mesh(new THREE.CylinderGeometry(.026,.037,.045,32),m.cap));
+ const mark=mesh(new THREE.BoxGeometry(.008,.04,.008),m.route,false);mark.position.set(.033,0,0);capG.add(mark);
+ const dotGeo=new THREE.SphereGeometry(.006,10,8);
+ const dots=n=>Array.from({length:n},()=>add(mesh(dotGeo,m.route,false)));
+ const main=dots(22),ghost=dots(22),drops=Array.from({length:16},()=>add(mesh(new THREE.SphereGeometry(.0055,10,8),m.liq,false)));
+ const spill=add(mesh(new THREE.CylinderGeometry(1,1,.002,40),m.spill,false,true));
+ const setPath=(arr,a,b,show,mat)=>arr.forEach((d,i)=>{d.visible=show;if(!show)return;const u=(i+1)/arr.length;d.position.copy(a).lerp(b,u);d.position.y+=Math.sin(Math.PI*u)*.06;d.material=mat});
+ const lab=(cls)=>{const e=document.createElement('div');e.className='lab '+cls;e.setAttribute('aria-hidden','true');fig.appendChild(e);return e};
+ const Lnom=lab('c'),Lcup=lab(''),Lmiss=lab('b');Lnom.textContent='示范杯位';Lcup.textContent='实际杯位';Lmiss.textContent='抓空';
+ let lw=0,lh=0,tick=0;
+ const show=(el,v,on,dy)=>{if(!on){el.style.display='none';return}const p=v.clone().project(cam);if(p.z>1){el.style.display='none';return}el.style.display='block';el.style.transform=`translate(${((p.x+1)/2*lw).toFixed(1)}px,${((1-p.y)/2*lh+(dy||0)).toFixed(1)}px) translate(-50%,-100%)`};
+ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(UP,-.75);
+ const toNdc=e=>{const r=cvs.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam)};
+ const setCup=()=>{const q=new V();if(ray.ray.intersectPlane(plane,q)){cup=[clamp(q.x,.02,.32),clamp(-q.z,.40,.68)];restart()}};
+ let dragging=false,down=null;
+ fig.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];toNdc(e);if(ray.intersectObject(cupG,true).length){dragging=true;ctl.enabled=false;fig.setPointerCapture(e.pointerId)}},true);
+ fig.addEventListener('pointermove',e=>{if(dragging){toNdc(e);setCup()}else{toNdc(e);fig.style.cursor=ray.intersectObject(cupG,true).length?'move':'grab'}});
+ fig.addEventListener('pointerup',e=>{if(dragging){dragging=false;ctl.enabled=true;return}if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5){toNdc(e);if(ray.intersectObject(top).length)setCup()}down=null});
+ function draw(){
+  const w=fig.clientWidth,h=fig.clientHeight;
+  if(w!==lw||h!==lh){lw=w;lh=h;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1?50:w/h<1.4?40:32;cam.updateProjectionMatrix()}
+  if(++tick%60===1)syncColors();
+  ctl.update();
+  const t=time,s=sim(t),on=mode==='on',off=dist(cup,NOM)>.04;
+  const rObj=P3(s.r,hR(t)+liftR(t)),lObj=P3(s.l,hL(t));
+  pose(AR,'r',rObj,s.rg,s.cupHeld?.039:.008);pose(AL,'l',lObj,s.lg,s.held?.045:.008);
+  cupG.position.copy(s.cupHeld?rObj:P3(cup,.05));
+  shk.position.copy(s.held?lObj:P3(HOME,.08));
+  const dir=new V(-REL[0],0,REL[1]).normalize(),ax=new V().crossVectors(UP,dir).normalize();
+  shk.quaternion.setFromAxisAngle(ax,s.tilt*2.0);capG.rotation.y=s.cap;
+  const fill=s.hit?s.pourAmt:0;liq.visible=fill>0;liq.scale.y=Math.max(.001,fill*.07);liq.position.y=-.048+liq.scale.y/2;
+  const pouring=s.tilt>.3,spout=shk.localToWorld(new V(0,.11,0)),land=s.hit?cupG.position.clone().add(new V(0,.03,0)):P3(s.ref,.002);
+  drops.forEach((d,i)=>{d.visible=pouring;if(pouring){const u=(t*1.8+i/drops.length)%1;d.position.copy(spout).lerp(land,u);d.position.y+=.03*Math.sin(Math.PI*u)}});
+  const sr=.01+.06*s.pourAmt;spill.visible=!s.hit&&t>=10;spill.scale.set(sr,1,sr*.8);spill.position.copy(P3(s.ref,.001));
+  tgtRing.visible=on&&off;tgtRing.position.copy(P3(cup,.0015));
+  const inT=t>=4&&t<6.3,inM=t>=7.5&&t<9.5;
+  if(inT){setPath(main,rObj,P3(P.tgt,.06),true,on?m.route:m.grey);setPath(ghost,rObj,P3(NOM,.06),on&&off,m.grey)}
+  else if(inM){setPath(main,lObj,P3(P.pourAt,.315),true,on?m.route:m.grey);setPath(ghost,lObj,P3([NOM[0]+REL[0],NOM[1]+REL[1]],.315),on&&off,m.grey)}
+  else{setPath(main,0,0,false);setPath(ghost,0,0,false)}
+  R.render(scene,cam);
+  show(Lnom,P3(NOM,0),off,-8);show(Lcup,cupG.position.clone().add(new V(0,.07,0)),off&&!s.cupHeld);show(Lmiss,rObj.clone().add(new V(0,.07,0)),t>=6.8&&t<12.8&&!P.grasp);
+  panel(t,s);
+ }
+ return{draw,resetView,syncColors};
+}
+import('three').then(async THREE=>{const{OrbitControls}=await import('three/addons/controls/OrbitControls.js');T3=setup3D(THREE,OrbitControls)})
+ .catch(e=>{console.error(e);$('#stageFig').insertAdjacentHTML('beforeend','<p class="small" style="position:absolute;inset:auto 16px 36px">3D 引擎（Three.js CDN）加载失败，请检查网络连接后刷新页面。</p>')});
+
+/* ---------- 10 步去噪环动画 ---------- */
+let rs=7;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
+const gauss=()=>Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(6.283*rnd());
+const NH=50,FZ=8,P0=[.12,.16],NE=[.52,.80],TG=[.84,.60];
+const path=E=>Array.from({length:NH},(_,i)=>{const u=ease(i/(NH-1)),dx=E[0]-P0[0],dy=E[1]-P0[1],L=Math.hypot(dx,dy),b=Math.sin(Math.PI*u)*.07;return[P0[0]+dx*u-dy/L*b,P0[1]+dy*u+dx/L*b]});
+const nom=path(NE),tgp=path(TG);
+const corr=nom.map((p,i)=>i<FZ?p:lerp(p,tgp[i],ease((i-FZ)/12)));
+const noise=nom.map(()=>[.5+gauss()*.2,.5+gauss()*.2]);
+let win='t05',frames;
+const eta=t=>win==='off'?0:(win==='t05'&&t>.501)?0:Math.min(1,.45+.62*(1-t));
+function build(){frames=[];let x=noise.map(p=>[...p]);
+ for(let k=0;k<10;k++){const t=1-k/10,e=eta(t),x0=nom.map(p=>[...p]),x0s=x0.map((p,i)=>lerp(p,corr[i],e));
+  const nx=x.map((p,i)=>[p[0]-.1*(p[0]-x0s[i][0])/t,p[1]-.1*(p[1]-x0s[i][1])/t]);
+  const tn=t-.1;for(let i=0;i<FZ;i++)nx[i]=lerp(nom[i],noise[i],tn);
+  frames.push({t,e,x,x0,x0s,nx});x=nx}}
+build();
+$('#tl').innerHTML=Array.from({length:10},(_,k)=>`<div id="tk${k}">t=${(1-k/10).toFixed(1)}</div>`).join('');
+const paintTl=()=>frames.forEach((f,k)=>$('#tk'+k).classList.toggle('win',f.e>0));paintTl();
+document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{win=b.dataset.w;document.querySelectorAll('[data-w]').forEach(o=>o.setAttribute('aria-pressed',o===b));build();paintTl();dT=0});
+const dcv=$('#dn');let dT=0;const SD=1.7,HOLD=3;
+function drawDn(){
+ if(++cTick%60===0)readC();
+ const[g2,w,h]=fitCanvas(dcv);const pad=20,S=Math.min(w,h)-pad*2,ox2=(w-S)/2,oy2=pad;
+ const Y=p=>[ox2+p[0]*S,oy2+(1-p[1])*S];
+ g2.clearRect(0,0,w,h);g2.fillStyle=C.land;g2.fillRect(ox2,oy2,S,S);
+ const ne=Y(NE);g2.strokeStyle=alpha(C.contour,.7);g2.lineWidth=1.2;for(const r of[.03,.06,.09]){g2.beginPath();g2.arc(ne[0],ne[1],r*S,0,7);g2.stroke()}
+ g2.font=FONT;
+ const lab=(txt,p,col,al)=>{g2.textAlign=al;const tw=g2.measureText(txt).width,x0=al==='right'?p[0]-tw-4:p[0]-4;g2.fillStyle=alpha(C.panel,.88);g2.fillRect(x0,p[1]-14,tw+8,20);g2.fillStyle=col;g2.fillText(txt,p[0],p[1])};
+ g2.save();g2.setLineDash([6,5]);g2.strokeStyle=C.route;g2.lineWidth=2;g2.beginPath();corr.forEach((p,i)=>{const q=Y(p);i?g2.lineTo(...q):g2.moveTo(...q)});g2.stroke();g2.restore();
+ const tg=Y(TG);g2.beginPath();g2.arc(tg[0],tg[1],9,0,7);g2.strokeStyle=C.route;g2.lineWidth=3;g2.stroke();
+ const k=clamp(Math.floor(dT/SD),0,9),ph=dT>=10*SD?1:(dT-k*SD)/SD,f=frames[k];
+ let pts,est=null;
+ if(dT>=10*SD)pts=frames[9].nx;
+ else{if(ph<.3)est=f.x0.map((p,i)=>lerp(f.x[i],p,ease(ph/.3)));
+  else if(ph<.65)est=f.x0.map((p,i)=>lerp(p,f.x0s[i],ease((ph-.3)/.35)));
+  else est=f.x0s;
+  pts=f.x.map((p,i)=>lerp(p,f.nx[i],ease((ph-.65)/.35)))}
+ if(est){est.forEach(p=>{const q=Y(p);g2.beginPath();g2.arc(q[0],q[1],3.5,0,7);g2.strokeStyle=f.e>0&&ph>=.3?C.route:C.muted;g2.lineWidth=1.3;g2.stroke()})}
+ const tNow=dT>=10*SD?0:f.t-.1*ease((ph-.65)/.35);
+ g2.strokeStyle=alpha(C.ink,clamp(1-tNow*1.6,0,1));g2.lineWidth=2;g2.beginPath();pts.forEach((p,i)=>{const q=Y(p);i?g2.lineTo(...q):g2.moveTo(...q)});g2.stroke();
+ pts.forEach((p,i)=>{const q=Y(p);g2.beginPath();g2.arc(q[0],q[1],i<FZ?4:3,0,7);g2.fillStyle=i<FZ?C.contour:C.ink;g2.fill()});
+ lab('示范终点',[ne[0],ne[1]-.11*S],C.contour,'left');
+ lab('3D 目标',[tg[0]+14,tg[1]+5],C.route,'left');
+ const p0=Y(P0);lab('RTC 冻结前缀',[p0[0]+12,p0[1]+18],C.contour,'left');
+ $('#stepTxt').textContent=dT>=10*SD?(dist(frames[9].nx[NH-1],TG)<.01?'完成：t = 0，动作块终点已收敛至实测 3D 目标':'完成：t = 0，动作块仍停留在示范终点'):`第 ${k+1} / 10 步 · t = ${f.t.toFixed(1)} · ${f.e>0?`引导增益 η = ${f.e.toFixed(2)}`:'本步不引导'}`;
+ const op=dT>=10*SD?-1:ph<.3?(ph<.15?0:1):ph<.65?2+Math.min(3,Math.floor((ph-.3)/.0875)):6;
+ document.querySelectorAll('#ops li').forEach((li,i)=>{li.classList.toggle('on',i===op);li.classList.toggle('skip',dT<10*SD&&i>=2&&i<=5&&f.e===0)});
+ for(let j=0;j<10;j++)$('#tk'+j).classList.toggle('cur',dT<10*SD&&j===k);
+}
+
+/* ---------- 基准结果柱状图 ---------- */
+const m1=[
+ ['未引导公开 pi0.5',43.5,'95% CI [36.8, 50.4] · 抬锅 10% · 扫码 12% · 装罐 68% · 摆盘 84%'],
+ ['单臂引导（消融）',43.0,'95% CI [36.3, 49.9] · 抬锅 4% · 扫码 30% · 装罐 50% · 摆盘 88%'],
+ ['后处理 IK (7.88ms)',52.5,'95% CI [45.6, 59.3] · 抬锅 12% · 扫码 32% · 装罐 76% · 摆盘 90%'],
+ ['BKFS 全程 (2.17ms)',60.5,'95% CI [53.6, 67.0] · 抬锅 22% · 扫码 44% · 装罐 88% · 摆盘 88%',1],
+ ['BKFS t<=0.5 (1.11ms)',60.5,'95% CI [53.6, 67.0] · 抬锅 12% · 扫码 50% · 装罐 88% · 摆盘 92%',1]
+];
+const m2=[
+ ['未引导冻结 VLA',33.3,'95% CI [26.3, 41.2] · 抬锅 38% · 递方块 20% · 叠方块 42%'],
+ ['后处理 IK (4.12ms)',45.3,'95% CI [37.6, 53.3] · 抬锅 46% · 递方块 24% · 叠方块 66%'],
+ ['单臂引导（消融）',45.3,'95% CI [37.6, 53.3] · 抬锅 40% · 递方块 50% · 叠方块 46%'],
+ ['BKFS 全程 (无特权 RGB-D)',49.3,'95% CI [41.4, 57.3] · 抬锅 40% · 递方块 46% · 叠方块 62%',1],
+ ['BKFS t<=0.5 (真值 0.97ms)',52.7,'95% CI [44.7, 60.5] · 抬锅 56% · 递方块 46% · 叠方块 56%',1],
+ ['BKFS 全程 (真值 1.83ms)',54.0,'95% CI [46.0, 61.8] · 抬锅 50% · 递方块 50% · 叠方块 62%',1],
+ ['BKFS t<=0.5 (无特权 RGB-D 1.04ms)',55.3,'95% CI [47.3, 63.1] · 抬锅 50% · 递方块 52% · 叠方块 64% · p=0.020 vs 事后IK',1]
+];
+const row=(r,tip)=>`<div class="bar${r[r.length-1]===1?' us':''}" data-tip="${tip}"><span>${r[0]}</span><span class="tr"><i data-w="${r[1]}"></i></span><span class="v">${r[1].toFixed(1)}%</span></div>`;
+$('#b1').innerHTML=m1.map(r=>row(r,`${r[0]}：${r[1]}%（${r[2]}）`)).join('');
+$('#b2').innerHTML=m2.map(r=>row(r,`${r[0]}：${r[1]}%（${r[2]}）`)).join('');
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.querySelectorAll('i[data-w]').forEach(i=>i.style.width=i.dataset.w+'%');io.unobserve(e.target)}}),{threshold:.2});
+io.observe($('#b1'));io.observe($('#b2'));
+const tip=$('#tip');
+document.addEventListener('pointermove',e=>{const b=e.target.closest&&e.target.closest('[data-tip]');if(!b){tip.style.opacity=0;return}tip.textContent=b.dataset.tip;tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-290)+'px';tip.style.top=(e.clientY+14)+'px'});
+
+/* ---------- 主动画循环 ---------- */
+let last=performance.now();
+function loop(now){const dt=clamp((now-last)/1000,0,.05);last=now;
+ if(playing){time+=dt;if(time>TOTAL)time=0}
+ if(!reduce){dT+=dt;if(dT>10*SD+HOLD)dT=0}else dT=10*SD;
+ if(T3)T3.draw();else panel(time,sim(time));
+ drawDn();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body></html>

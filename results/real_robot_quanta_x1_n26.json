@@ -1,0 +1,154 @@
+{
+  "robot": "Quanta X1 14-DoF Bimanual Manipulator",
+  "policy": "Frozen OpenPI pi0.5 (zero retraining, zero backprop)",
+  "protocol": {
+    "tray_outer_cm": [
+      32.5,
+      21.5
+    ],
+    "static_grid_positions": 9,
+    "max_radial_offset_cm": 17.0,
+    "dynamic_mid_reach_pushes_per_cup": 4,
+    "cup_materials": [
+      "transparent_plastic_with_ice (N=13)",
+      "unseen_reflective_stainless_steel (N=13)"
+    ],
+    "n_paired_trials_per_method": 26,
+    "perception": "Live Head RGB-D (LingBot-Depth v0.5, ~4 Hz async tracking, zero external MoCap/GT); optional co-located zero-shot YOLO26s-seg mask fusion (+4.9 ms, 1.39 GB total VRAM, 9/9 across transparent+steel cups, 3.5 mm agreement)"
+  },
+  "results": {
+    "unsteered_vla": {
+      "transparent_cup": {
+        "n": 13,
+        "success": 1,
+        "static": "1/9",
+        "dynamic": "0/4",
+        "sr_pct": 7.7
+      },
+      "unseen_steel_cup": {
+        "n": 13,
+        "success": 1,
+        "sr_pct": 7.7
+      },
+      "pooled": {
+        "n": 26,
+        "success": 2,
+        "sr_pct": 7.7,
+        "ci95_pct": [
+          2.1,
+          24.1
+        ]
+      },
+      "dgn_ms_med_p95": [
+        0.0,
+        0.0
+      ]
+    },
+    "posthoc_fullconv_n20_triton": {
+      "transparent_cup": {
+        "n": 13,
+        "success": 8,
+        "static": "8/9",
+        "dynamic": "0/4",
+        "sr_pct": 61.5
+      },
+      "unseen_steel_cup": {
+        "n": 13,
+        "success": 7,
+        "sr_pct": 53.8
+      },
+      "pooled": {
+        "n": 26,
+        "success": 15,
+        "sr_pct": 57.7,
+        "ci95_pct": [
+          38.9,
+          74.5
+        ]
+      },
+      "dgn_ms_med_p95": [
+        0.32,
+        0.46
+      ],
+      "end_to_end_chunk_ms_med": 121.7,
+      "live_chunks_logged": 869
+    },
+    "bkfs_t05_triton": {
+      "transparent_cup": {
+        "n": 13,
+        "success": 13,
+        "static": "9/9",
+        "dynamic": "4/4",
+        "sr_pct": 100.0
+      },
+      "unseen_steel_cup": {
+        "n": 13,
+        "success": 13,
+        "sr_pct": 100.0
+      },
+      "pooled": {
+        "n": 26,
+        "success": 26,
+        "sr_pct": 100.0,
+        "ci95_pct": [
+          87.1,
+          100.0
+        ]
+      },
+      "dgn_ms_med_p95": [
+        0.81,
+        1.06
+      ],
+      "end_to_end_chunk_ms_med": 118.5,
+      "executed_30hz_accel_energy_rad2": 3e-05,
+      "live_chunks_logged": 620
+    }
+  },
+  "paired_exact_mcnemar": {
+    "bkfs_vs_posthoc_transparent": {
+      "wins": 5,
+      "losses": 0,
+      "p": 0.0625
+    },
+    "bkfs_vs_posthoc_unseen_steel": {
+      "wins": 6,
+      "losses": 0,
+      "p": 0.03125
+    },
+    "bkfs_vs_posthoc_pooled_n26": {
+      "wins": 11,
+      "losses": 0,
+      "p": 0.0009765625
+    },
+    "bkfs_vs_unsteered_pooled_n26": {
+      "wins": 24,
+      "losses": 0,
+      "p": 1.1920928955078125e-07
+    }
+  },
+  "telemetry_detail": {
+    "n_active_bkfs_chunks": 620,
+    "dgn_ms_median": 0.81,
+    "dgn_ms_p95": 1.06,
+    "dgn_twist_median_ms": 0.77,
+    "dgn_pour_median_ms": 0.87,
+    "denoise_ms_median": 73.27,
+    "infer_ms_median": 118.5,
+    "infer_ms_p95": 128.4,
+    "lingbot_depth_ms_median": 93.5,
+    "executed_30hz_accel_energy_mean": 3e-05
+  },
+  "posthoc_telemetry_detail": {
+    "n_active_chunks": 869,
+    "dgn_ms_median": 0.32,
+    "dgn_ms_p95": 0.46,
+    "infer_ms_median": 121.7,
+    "infer_ms_p95": 130.0,
+    "executed_30hz_accel_energy_mean": 3e-05,
+    "failed_conditions_logged": [
+      "near_right_static",
+      "dynamic_push_trial_1",
+      "dynamic_push_trial_2"
+    ]
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "hardware": "NVIDIA RTX 4090 (10 flow steps x 4 inner DGN iterations, N_free=44)",
+  "units": "milliseconds per action chunk",
+  "cases": {
+    "single_arm_K1": {
+      "eager_pytorch_gpu_ms": 42.12,
+      "numpy_cpu_ms": 9.64,
+      "torch_compile_gpu_ms": 6.1,
+      "cpp_o3_1t_ms": 0.195,
+      "cpp_o3_gpu_rt_ms": 0.406,
+      "triton_1kernel_wrap_ms": 0.312,
+      "triton_1kernel_pure_ms": 0.143,
+      "max_parity_diff_rad": 1.49e-07
+    },
+    "single_arm_K4": {
+      "eager_pytorch_gpu_ms": 42.67,
+      "numpy_cpu_ms": 38.62,
+      "torch_compile_gpu_ms": 6.47,
+      "cpp_o3_1t_ms": 0.638,
+      "cpp_o3_gpu_rt_ms": 0.864,
+      "triton_1kernel_wrap_ms": 0.313,
+      "triton_1kernel_pure_ms": 0.142,
+      "max_parity_diff_rad": 1.49e-07
+    },
+    "bimanual_relative_K1": {
+      "eager_pytorch_gpu_ms": 79.19,
+      "numpy_cpu_ms": 18.51,
+      "torch_compile_gpu_ms": 11.53,
+      "cpp_o3_1t_ms": 0.34,
+      "cpp_o3_gpu_rt_ms": 0.698,
+      "triton_1kernel_wrap_ms": 0.453,
+      "triton_1kernel_pure_ms": 0.245,
+      "max_parity_diff_rad": 2.38e-07
+    },
+    "bimanual_relative_K4": {
+      "eager_pytorch_gpu_ms": 78.94,
+      "numpy_cpu_ms": 71.32,
+      "torch_compile_gpu_ms": 12.35,
+      "cpp_o3_1t_ms": 1.139,
+      "cpp_o3_gpu_rt_ms": 1.578,
+      "triton_1kernel_wrap_ms": 0.481,
+      "triton_1kernel_pure_ms": 0.234,
+      "max_parity_diff_rad": 3.58e-07
+    }
+  }
+}

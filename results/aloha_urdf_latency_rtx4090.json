@@ -1,0 +1,32 @@
+{
+  "device": "NVIDIA GeForce RTX 4090",
+  "n_free": 44,
+  "n_flow_steps": 10,
+  "n_inner": 4,
+  "cases": {
+    "single_arm_K1": {
+      "eager_torch_ms": 54.817,
+      "cpp_o3_1t_ms": 0.2507,
+      "triton_1kernel_ms": 0.3909,
+      "max_parity_diff_rad": 5e-07
+    },
+    "single_arm_K4": {
+      "eager_torch_ms": 54.778,
+      "cpp_o3_1t_ms": 0.8474,
+      "triton_1kernel_ms": 0.3085,
+      "max_parity_diff_rad": 9e-07
+    },
+    "bimanual_relative_K1": {
+      "eager_torch_ms": 93.154,
+      "cpp_o3_1t_ms": 0.4555,
+      "triton_1kernel_ms": 0.4558,
+      "max_parity_diff_rad": 1.8e-06
+    },
+    "bimanual_relative_K4": {
+      "eager_torch_ms": 91.316,
+      "cpp_o3_1t_ms": 1.6079,
+      "triton_1kernel_ms": 0.3486,
+      "max_parity_diff_rad": 2.8e-06
+    }
+  }
+}
